@@ -173,12 +173,6 @@ func (o OpenTelemetryWriter) Write(p []byte) (n int, err error) {
 	if tags == nil {
 		tags = []string{}
 	}
-	tagValues := make([]log.Value, len(tags))
-	for i, v := range tags {
-		tagValues[i] = log.StringValue(v)
-	}
-	tagValue := log.SliceValue(tagValues...)
-
 	severity := log.SeverityDebug
 	severityText := "debug"
 	if sm, ok := severityMap[msg.Level]; ok {
@@ -191,11 +185,8 @@ func (o OpenTelemetryWriter) Write(p []byte) (n int, err error) {
 	record.SetEventName(msg.Name)
 	record.SetSeverity(severity)
 	record.SetSeverityText(severityText)
-	record.AddAttributes(log.KeyValue{
-		Key:   "tags",
-		Value: tagValue,
-	})
-	record.SetBody(log.StringValue(msg.Text()))
+	record.AddAttributes(attribute.StringSlice("tags", tags))
+	record.SetBody(attribute.StringValue(msg.Text()))
 
 	o.logger.Emit(o.ctx, record)
 	n = len(p)
